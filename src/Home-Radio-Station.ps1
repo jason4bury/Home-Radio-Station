@@ -2797,7 +2797,7 @@ function Show-Cast {
 # ---------------------------------------------------------------------------
 $mainXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="1320" Height="880" MinWidth="1060" MinHeight="680" WindowStartupLocation="CenterScreen"
+        Width="1520" Height="1010" MinWidth="1200" MinHeight="760" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="14" Background="{Page}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
@@ -3281,8 +3281,8 @@ try {
     $script:Window = $window
     $window.Title = "$script:AppName v$script:AppVersion"   # name and version, so the title bar always shows which build is running
     $area = [Windows.SystemParameters]::WorkArea
-    $window.Width  = [Math]::Min($area.Width, 1320)
-    $window.Height = [Math]::Min($area.Height, 880)
+    $window.Width  = [Math]::Min($area.Width, 1520)
+    $window.Height = [Math]::Min($area.Height, 1010)
     $saved = @("$($script:Settings.Window)" -split ',' | Where-Object { $_ -ne '' })
     if ($saved.Count -ge 4) {
         $l = [double]$saved[0]; $tp = [double]$saved[1]; $wd = [double]$saved[2]; $ht = [double]$saved[3]
