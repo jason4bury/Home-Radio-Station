@@ -1,0 +1,21 @@
+{
+  "AppName": "Home Radio Station",
+  "EntryScript": "src\\Home-Radio-Station.ps1",
+  "Icon": "assets\\Home-Radio-Station.ico",
+  "Side": "Home",
+  "Description": "PowerShell/WPF tool for broadcasting your own music as one live radio stream to the phones, computers and TVs on your home network",
+  "RequireAdmin": false,
+  "Release": {
+    "Files": {
+      "Home-Radio-Station.ps1": "src\\Home-Radio-Station.ps1",
+      "New-HomeRadioStationShortcut.ps1": "src\\New-HomeRadioStationShortcut.ps1",
+      "Home Radio Station.cmd": "release\\Home Radio Station.cmd",
+      "assets\\Home-Radio-Station.ico": "assets\\Home-Radio-Station.ico",
+      "assets\\Home-Radio-Station.png": "assets\\Home-Radio-Station.png",
+      "README.md": "README.md",
+      "CHANGELOG.md": "CHANGELOG.md",
+      "LICENSE": "LICENSE"
+    },
+    "Shortcut": "New-HomeRadioStationShortcut.ps1"
+  }
+}
