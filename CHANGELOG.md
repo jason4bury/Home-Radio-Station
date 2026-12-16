@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 First release.
 
 ### Added
-- Stations: a name, folders and .m3u/.m3u8 playlists, Shuffle (every song once before repeats) or in order; New / Edit / Remove. First station "Whole library" = your Music folder.
+- Stations: a name, folders and .m3u/.m3u8 playlists, Shuffle (every song once before repeats) or in order; New / Edit / Remove. Starts with no stations: "Choose a music folder..." makes the first one from a folder you pick (no folder is picked for you); Go on air waits until a station has songs.
 - Go on air / Off air with an ON AIR light, the song on air with its cover and progress, the number listening, and Skip.
 - Up next (moves up, removes) and Find a song (Clear button, Esc, Enter adds the first) to add songs ahead of the station's own.
 - One shared live stream on port 8170 (no admin rights): every listener hears the same point, paced in real time, with a 2-second start so players begin at once. Home network only.

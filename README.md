@@ -12,7 +12,7 @@ Turn your music into your own radio station for phones and the TV around the hou
 
 Home Radio Station is a PowerShell/WPF tool that plays your own music as one live radio stream on your home network. Every phone, tablet, computer and TV that tunes in hears the same song at the same moment, like a real station. Nothing goes on the internet: no account, no sign-in and no paid services.
 
-- **Stations**: a name, one or more folders (with the folders inside them) and `.m3u`/`.m3u8` playlists, and Shuffle on or off. Shuffle plays every song once before any repeats. The first station, **Whole library**, plays your Music folder; make more for Christmas, a party or Sunday morning.
+- **Stations**: a name, one or more folders (with the folders inside them) and `.m3u`/`.m3u8` playlists, and Shuffle on or off. Shuffle plays every song once before any repeats. It starts with no stations and never picks a folder by itself: **Choose a music folder...** makes your first one from the folder you pick. Make more for Christmas, a party or Sunday morning.
 - **Go on air / Off air**, with an **ON AIR** light, the song on air with its cover, how far through it is, and how many are listening. **Skip** ends the song and plays the next.
 - **Up next**: the songs coming, which phones see too. **Find a song** (with a Clear button) and press **Add**: it plays ahead of the station's own choices. Move songs up or take them out.
 - **A page for phones**: open `http://<your PC>:8170` in any phone's web browser for a big Play/Stop button, the song on air with its picture, a progress bar and Up next. It keeps itself up to date and shows the song on the phone's lock screen. The address is shown in the app with a **Copy** button.
@@ -62,7 +62,7 @@ Double-click **Build.cmd** in the repo folder. It reads `build.json`, checks eve
 ## 🚀 Usage
 
 1. Start Home Radio Station (the shortcut, the Start menu, or **Home Radio Station.cmd**).
-2. Pick a station on the left (Whole library to start with) and press **Go on air**.
+2. The first time, press **Choose a music folder...** on the left and pick a folder of music: it becomes your first station. Then press **Go on air** (it lights up once the station's songs are found).
 3. On a phone, open the address shown top right (such as `http://192.168.1.20:8170`) in the web browser and press **Play**. Or press **Cast to TV**, pick the TV and press **Play on it**.
 4. Find a song on the right and press **Add** to play it next. **Skip** moves on.
 5. Press **Off air** (or close the app) to stop.

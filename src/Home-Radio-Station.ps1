@@ -1739,12 +1739,6 @@ function ConvertTo-Image([byte[]]$Bytes, [int]$Width = 0) {
     } catch { return $null }
 }
 
-function Get-MusicFolder {
-    $music = [Environment]::GetFolderPath('MyMusic')
-    if (-not $music) { $music = Join-Path $env:USERPROFILE 'Music' }
-    return $music
-}
-
 function Format-Clock([double]$Seconds) {
     <# 1:02:03 or 2:03 #>
     if ($Seconds -lt 0 -or [double]::IsNaN($Seconds)) { $Seconds = 0 }
@@ -1791,7 +1785,7 @@ function Save-AppSetting {
 }
 
 function Import-Station {
-    <# The stations from stations.json; the first time, one station: Whole library (your Music folder, shuffled). #>
+    <# The stations from stations.json. The first time there are none: the app never picks a music folder by itself. #>
     $list = New-Object Collections.ArrayList
     if (Test-Path -LiteralPath $script:StationsPath) {
         try {
@@ -1800,10 +1794,9 @@ function Import-Station {
                 if (-not $st -or -not ([string]$st.Name).Trim()) { continue }
                 [void]$list.Add([pscustomobject]@{ Name = ([string]$st.Name).Trim(); Sources = @(@($st.Sources) | Where-Object { $_ } | ForEach-Object { [string]$_ }); Shuffle = [bool]$st.Shuffle })
             }
-        } catch { Write-AppLog "stations.json couldn't be read: $($_.Exception.Message)"; $script:StartWarning = "Your stations (stations.json) couldn't be read, so Whole library is used for now." }
+        } catch { Write-AppLog "stations.json couldn't be read: $($_.Exception.Message)"; $script:StartWarning = "Your stations (stations.json) couldn't be read, so you start with no stations for now (the file is left as it is until you make one)." }
     }
-    if (-not $list.Count) { [void]$list.Add([pscustomobject]@{ Name = 'Whole library'; Sources = @(Get-MusicFolder); Shuffle = $true }) }
-    return $list
+    return ,$list
 }
 
 function Save-Station {
@@ -2300,7 +2293,7 @@ Cast to TV finds the Chromecasts on your network: TVs with Chromecast built in (
 
 STATIONS
 A station is a name and the music it plays: one or more folders (with all the folders inside them) and playlists (.m3u or .m3u8). Shuffle plays them in a mixed-up order, without repeating a song until every song has played; with Shuffle off they play in order, folder by folder.
-The first station, Whole library, plays your Music folder. New station makes another (such as Christmas, Party or Dad's 60s): give it a name, then Add folder or Add playlist. Edit changes the one picked; Remove takes it away (your music isn't touched). Click a station to change to it: the song on air finishes, then the new station's songs follow.
+The first time, there are no stations: Choose a music folder... makes your first one from the folder you pick (the app never picks one for you). New station makes another (such as Christmas, Party or Dad's 60s): give it a name, then Add folder or Add playlist. Edit changes the one picked; Remove takes it away (your music isn't touched). Click a station to change to it: the song on air finishes, then the new station's songs follow.
 
 UP NEXT
 Up next shows the songs coming. Find a song (type part of a song, artist, album or file name; Clear empties the box) and press Add, or double-click it: it goes after any other songs added, ahead of the station's own choices, and is marked Added. The up arrow moves a song up; the cross takes it out. Phones show Up next too.
@@ -2517,7 +2510,7 @@ function Show-StationEditor {
     $f.EdAddFolder.Add_Click({
             $dlg = New-Object HomeTools.FolderDialog
             $dlg.Description = 'Pick a folder of music for this station'
-            $dlg.SelectedPath = if ($items.Count) { $items[$items.Count - 1].Path } else { Get-MusicFolder }
+            if ($items.Count) { $dlg.SelectedPath = $items[$items.Count - 1].Path }
             if ($dlg.ShowDialog($w) -eq 'OK' -and $dlg.SelectedPath) {
                 if (& $has $dlg.SelectedPath) { & $say 'That folder is on this station already.' 'Warn'; return }
                 & $addItem $dlg.SelectedPath; & $state; $f.EdMessage.Text = ''
@@ -2528,7 +2521,6 @@ function Show-StationEditor {
             $dlg.Title = 'Pick a playlist for this station'
             $dlg.Filter = 'Playlists (*.m3u;*.m3u8)|*.m3u;*.m3u8'
             $dlg.Multiselect = $true
-            $dlg.InitialDirectory = Get-MusicFolder
             if ($dlg.ShowDialog($w)) {
                 foreach ($p in $dlg.FileNames) { if (-not (& $has $p)) { & $addItem $p } }
                 & $state; $f.EdMessage.Text = ''
@@ -2921,6 +2913,12 @@ STYLES
             <Button x:Name="BtnEditStation" Content="Edit" Style="{StaticResource Small}" Margin="0,0,6,0"/>
             <Button x:Name="BtnRemoveStation" Content="Remove" Style="{StaticResource Small}" Margin="0"/>
           </WrapPanel>
+          <StackPanel x:Name="PnlNoStations" VerticalAlignment="Center" Margin="8,0,8,0" Visibility="Collapsed">
+            <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" FontSize="34" Foreground="{Accent}" HorizontalAlignment="Center"/>
+            <TextBlock Text="No stations yet" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+            <TextBlock Text="Choose a folder of music to make your first station. Only the folders you pick are played." Foreground="{Soft}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,14"/>
+            <Button x:Name="BtnFirstFolder" Content="Choose a music folder..." Style="{StaticResource Accent}" HorizontalAlignment="Center" ToolTip="Pick a folder of music: it becomes your first station"/>
+          </StackPanel>
           <ListBox x:Name="LstStations" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource StationItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate><DataTemplate>
               <DockPanel>
@@ -3055,18 +3053,34 @@ function Update-StationList {
     $ui.LstStations.ItemsSource = $rows
     $ui.LstStations.SelectedItem = $pick
     $script:Loading = $false
-    $ui.BtnRemoveStation.IsEnabled = $script:Stations.Count -gt 1
+    $none = -not $script:Stations.Count
+    $ui.PnlNoStations.Visibility = if ($none) { 'Visible' } else { 'Collapsed' }
+    $ui.LstStations.Visibility = if ($none) { 'Collapsed' } else { 'Visible' }
+    $ui.BtnEditStation.IsEnabled = -not $none
+    $ui.BtnRemoveStation.IsEnabled = -not $none
 }
 
 function Get-CurrentStation {
     foreach ($st in $script:Stations) { if ($st.Name -eq $script:Current) { return $st } }
-    return $script:Stations[0]
+    if ($script:Stations.Count) { return $script:Stations[0] }
+    return $null
 }
 
 function Start-Station {
     <# Loads the picked station's songs (in the background). The song on air carries on. #>
     param([switch]$Quiet)
     $st = Get-CurrentStation
+    if (-not $st) {
+        # No stations: nothing to play, and no folder is picked for you.
+        $script:Current = ''
+        $script:Settings.Station = ''
+        $script:Engine.PageHtml = Get-PageHtml $script:AppName
+        $script:Engine.LoadStation('', [string[]]@(), $false)
+        $script:WasLoading = $false
+        Update-StationList
+        Update-Summary
+        return
+    }
     $script:Current = $st.Name
     $script:Settings.Station = $st.Name
     $script:Engine.PageHtml = Get-PageHtml $st.Name
@@ -3082,7 +3096,7 @@ function Update-Summary {
     $n = $script:Engine.LibraryCount
     $songs = if ($script:Engine.Loading) { 'finding songs...' } else { '{0:N0} {1}' -f $n, $(if ($n -eq 1) { 'song' } else { 'songs' }) }
     $ff = if ($script:FFmpegPath) { 'FFmpeg evens out the stream' } elseif ($script:Settings.UseFFmpeg) { "MP3s sent as they are (FFmpeg not found)" } else { 'MP3s sent as they are' }
-    $ui.TxtSummary.Text = "$($script:Current) $script:Dot $songs $script:Dot $ff"
+    $ui.TxtSummary.Text = if (-not $script:Current) { "No station yet $script:Dot $ff" } else { "$($script:Current) $script:Dot $songs $script:Dot $ff" }
 }
 
 function Update-AirUi {
@@ -3110,10 +3124,18 @@ function Update-AirUi {
     }
     $ui.TxtStation.Text = $script:Current
     Update-StationList
+    Update-AirButton
+}
+
+function Update-AirButton {
+    <# Go on air only once a station has songs; Off air always works. #>
+    $e = $script:Engine
+    $script:UI.BtnAir.IsEnabled = $e.OnAir -or ([bool]$script:Current -and -not $e.Loading -and $e.LibraryCount -gt 0)
 }
 
 function Start-OnAir {
     if ($script:Engine.OnAir) { return }
+    if (-not $script:Current -or $script:Engine.LibraryCount -eq 0) { Set-Status 'Choose a folder of music for a station first.' 'Warn'; return }
     $port = [int]$script:Settings.Port
     $err = $script:Engine.GoOnAir($port, [bool]$env:HRS_THIS_PC_ONLY)
     if ($err) {
@@ -3164,7 +3186,7 @@ function Update-UpNext {
     $items = @($script:Engine.GetUpNext())
     $ui.LstNext.ItemsSource = $items
     $ui.TxtNextEmpty.Visibility = if ($items.Count) { 'Collapsed' } else { 'Visible' }
-    $ui.TxtNextEmpty.Text = if ($script:Engine.Loading) { 'Finding the songs...' } elseif ($script:Engine.LibraryCount -eq 0) { "This station has no songs yet. Edit it and add a folder of music$(if (-not $script:FFmpegPath) { ' (MP3 files, or install FFmpeg for other kinds)' })." } else { '' }
+    $ui.TxtNextEmpty.Text = if (-not $script:Current) { 'Make a station first: Choose a music folder... on the left.' } elseif ($script:Engine.Loading) { 'Finding the songs...' } elseif ($script:Engine.LibraryCount -eq 0) { "This station has no songs yet. Edit it and add a folder of music$(if (-not $script:FFmpegPath) { ' (MP3 files, or install FFmpeg for other kinds)' })." } else { '' }
 }
 
 function Update-Find {
@@ -3172,6 +3194,7 @@ function Update-Find {
     $t = $ui.TxtFind.Text.Trim()
     $ui.TxtFindHint.Visibility = if ($ui.TxtFind.Text) { 'Collapsed' } else { 'Visible' }
     $ui.BtnClearFind.IsEnabled = [bool]$ui.TxtFind.Text
+    if (-not $script:Current) { $ui.LstFound.ItemsSource = $null; $ui.TxtFindInfo.Text = 'Make a station first, then find songs on it here.'; return }
     if (-not $t) { $ui.LstFound.ItemsSource = $null; $ui.TxtFindInfo.Text = '{0:N0} songs on {1}. Type to find one.' -f $script:Engine.LibraryCount, $script:Current; return }
     $max = 300
     $found = @($script:Engine.Search($t, $max + 1))
@@ -3226,6 +3249,7 @@ function Invoke-Tick {
         elseif (-not $e.OnAir) { Set-Status ('{0}: {1:N0} songs ready. Press Go on air.' -f $script:Current, $n) }
         else { Set-Status ('{0}: {1:N0} songs. Its songs play after the one on air.' -f $script:Current, $n) 'Good' }
     }
+    Update-AirButton
     if ($script:NextSeen -ne $e.UpNextVersion) { $script:NextSeen = $e.UpNextVersion; Update-UpNext }
     Update-NowPlaying
     # Casting
@@ -3274,7 +3298,7 @@ try {
     foreach ($n in 'ImgLogo', 'TxtSummary', 'BtnAir', 'TxtAir', 'TxtAirGlyph', 'BtnListen', 'TxtListen', 'BtnCast', 'TxtCast', 'BtnSettings', 'BtnHelp', 'BtnAbout', 'TxtStatus',
                    'NowCover', 'NowCoverBrush', 'BdgAir', 'TxtBadge', 'TxtStation', 'TxtNowTitle', 'TxtNowArtist', 'BtnSkip', 'TxtPos', 'TxtLen', 'PrgSong',
                    'TxtLink', 'BtnCopy', 'BtnOpen', 'BtnCopyStream', 'TxtListeners', 'TxtCasting',
-                   'LstStations', 'BtnNewStation', 'BtnEditStation', 'BtnRemoveStation', 'LstNext', 'TxtNextEmpty',
+                   'LstStations', 'PnlNoStations', 'BtnFirstFolder', 'BtnNewStation', 'BtnEditStation', 'BtnRemoveStation', 'LstNext', 'TxtNextEmpty',
                    'BtnClearFind', 'TxtFind', 'TxtFindHint', 'TxtFindInfo', 'LstFound') { $ui[$n] = $window.FindName($n) }
     $script:UI = $ui
     $ui.ImgLogo.Source = Get-AssetImage 'Home-Radio-Station.png'
@@ -3286,7 +3310,7 @@ try {
     Set-FFmpeg
     $script:Stations = Import-Station
     $script:Current = [string]$script:Settings.Station
-    if (-not @($script:Stations | Where-Object { $_.Name -eq $script:Current }).Count) { $script:Current = $script:Stations[0].Name }
+    if (-not @($script:Stations | Where-Object { $_.Name -eq $script:Current }).Count) { $script:Current = if ($script:Stations.Count) { $script:Stations[0].Name } else { '' } }
     $script:NowSeen = -1; $script:NextSeen = -1; $script:CastWas = ''; $script:Listening = $false
 
     # Top bar.
@@ -3311,6 +3335,20 @@ try {
             $script:Current = $r.Name
             Invoke-Safely { Start-Station; Save-AppSetting; $ui.TxtStation.Text = $script:Current }
         })
+    $ui.BtnFirstFolder.Add_Click({
+            Invoke-Safely {
+                $dlg = New-Object HomeTools.FolderDialog
+                $dlg.Description = 'Pick a folder of music for your first station'
+                if ($dlg.ShowDialog($window) -ne 'OK' -or -not $dlg.SelectedPath) { return }
+                $path = $dlg.SelectedPath
+                $name = Split-Path -Leaf $path.TrimEnd('\')
+                if (-not $name -or $name -match ':$') { $name = 'My station' }
+                [void]$script:Stations.Add([pscustomobject]@{ Name = $name; Sources = @($path); Shuffle = $true })
+                Save-Station
+                $script:Current = $name
+                Start-Station; Save-AppSetting
+            }
+        })
     $ui.BtnNewStation.Add_Click({
             Invoke-Safely {
                 if (Show-StationEditor) {
@@ -3332,12 +3370,16 @@ try {
     $ui.LstStations.Add_MouseDoubleClick({ param($s, $e) $o = Get-RowFromSource $e.OriginalSource; if ($o) { $ui.BtnEditStation.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) } })
     $ui.BtnRemoveStation.Add_Click({
             $r = $ui.LstStations.SelectedItem
-            if (-not $r -or $script:Stations.Count -le 1) { return }
+            if (-not $r) { return }
             if (-not (Show-AppMessage "Remove the station $($r.Name)?`n`nYour music isn't touched: only the station goes." -Title 'Remove station' -YesText 'Remove it' -NoText 'Cancel')) { return }
             Invoke-Safely {
                 $script:Stations.RemoveAt($r.Index)
                 Save-Station
-                if ($r.Name -eq $script:Current) { $script:Current = $script:Stations[0].Name; Start-Station }
+                if ($r.Name -eq $script:Current) {
+                    if (-not $script:Stations.Count) { Stop-OnAir 'Off air: no stations left.' }
+                    $script:Current = if ($script:Stations.Count) { $script:Stations[0].Name } else { '' }
+                    Start-Station
+                }
                 Update-StationList; Save-AppSetting
                 Set-Status "Removed the station $($r.Name)."
             }
@@ -3399,6 +3441,7 @@ try {
                 Update-UpNext
                 $timer.Start()
                 if ($script:StartWarning) { Set-Status $script:StartWarning 'Bad' }
+                elseif (-not $script:Current) { Set-Status 'Welcome. Choose a music folder (on the left) to make your first station.' }
                 elseif ($script:Settings.StartOnAir) { Start-OnAir }
                 else { Set-Status "Finding the songs for $($script:Current)..." }
                 if ($env:HRS_TEST_HOOK) { . $env:HRS_TEST_HOOK }
