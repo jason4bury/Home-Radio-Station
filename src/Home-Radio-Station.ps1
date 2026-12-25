@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Home Radio Station v<version>".
 $script:AppName     = 'Home Radio Station'
-$script:AppVersion  = '1.00'
+$script:AppVersion  = '1.01'
 $script:Description = 'PowerShell/WPF tool for broadcasting your own music as one live radio stream to the phones, computers and TVs on your home network'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Home-Radio-Station'
@@ -2285,15 +2285,15 @@ Skip ends the song on air and plays the next one in Up next.
 
 LISTENING ON A PHONE, TABLET OR COMPUTER
 While you're on air, the top right shows the station's address, such as http://192.168.1.20:8170. Type it into the web browser on a phone or another computer (Copy puts it on the clipboard so you can send it to yourself). A page opens with a big Play button, the song on air with its picture, and what's next. It keeps itself up to date.
-Music apps that play internet radio (VLC, foobar2000, Winamp and the like) can tune in too: give them the stream, the same address with /stream.mp3 on the end. They show the song's name as it changes.
+Music apps that play internet radio (VLC, foobar2000, Winamp and the like) can tune in too: give them the stream, the same address with /stream.mp3 on the end (Copy stream link puts it on the clipboard). They show the song's name as it changes.
 Listen here plays the station on this PC.
 
 ON THE TV
-Cast to TV finds the Chromecasts on your network: TVs with Chromecast built in (such as Sony and Philips Android or Google TVs), Chromecast sticks and Google or Nest speakers. Pick one and press Play on it: the TV plays the station with its name and picture. Stop casting puts it back to its usual screen. If yours isn't listed, type its address (in the Google Home app: the device, Settings, Device information) and press Add.
+Cast to TV finds the Chromecasts on your network: TVs with Chromecast built in (such as Sony and Philips Android or Google TVs), Chromecast sticks and Google or Nest speakers. Pick one and press Play on it: the TV plays the station with its name and picture. Stop casting puts it back to its usual screen. If yours isn't listed, type its address (in the Google Home app: the device, Settings, Device information) and press Add. Look again searches the network for Chromecasts again.
 
 STATIONS
 A station is a name and the music it plays: one or more folders (with all the folders inside them) and playlists (.m3u or .m3u8). Shuffle plays them in a mixed-up order, without repeating a song until every song has played; with Shuffle off they play in order, folder by folder.
-The first time, there are no stations: Choose a music folder... makes your first one from the folder you pick (the app never picks one for you). New station makes another (such as Christmas, Party or Dad's 60s): give it a name, then Add folder or Add playlist. Edit changes the one picked; Remove takes it away (your music isn't touched). Click a station to change to it: the song on air finishes, then the new station's songs follow.
+The first time, there are no stations: Choose a music folder... makes your first one from the folder you pick (the app never picks one for you). New station makes another (such as Christmas, Party or Dad's 60s): give it a name, then Add folder or Add playlist; Remove folder or playlist takes the picked one off the station (nothing is deleted). Edit changes the one picked; Remove takes it away (your music isn't touched). Click a station to change to it: the song on air finishes, then the new station's songs follow.
 
 UP NEXT
 Up next shows the songs coming. Find a song (type part of a song, artist, album or file name; Clear empties the box) and press Add, or double-click it: it goes after any other songs added, ahead of the station's own choices, and is marked Added. The up arrow moves a song up; the cross takes it out. Phones show Up next too.
@@ -2312,7 +2312,7 @@ ONLY YOUR HOME NETWORK
 The page and the stream only answer phones, computers and TVs on your home network (addresses such as 192.168.x.x or 10.x.x.x); anything else is turned away. Nobody needs a password, so don't forward the port on your router.
 
 SETTINGS
-Settings has the port (8170 unless something else uses it), where FFmpeg is and whether to use it, going on air when the app starts, and the look: Light, Dark or the same as Windows (used from the next start). Settings stays open after Save; Close shuts it.
+Settings has the port (8170 unless something else uses it), where FFmpeg is and whether to use it, going on air when the app starts (tick Go on air when the app starts to put the picked station on air as soon as the app opens), and the look: Light, Dark or the same as Windows (used from the next start). Settings stays open after Save; Close shuts it.
 
 KEYBOARD
 F1: this Help. Esc in the song box empties it. Enter in the song box adds the first song found.
