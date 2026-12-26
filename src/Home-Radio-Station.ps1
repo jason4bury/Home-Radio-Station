@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Home Radio Station v<version>".
 $script:AppName     = 'Home Radio Station'
-$script:AppVersion  = '1.01'
+$script:AppVersion  = '1.02'
 $script:Description = 'PowerShell/WPF tool for broadcasting your own music as one live radio stream to the phones, computers and TVs on your home network'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Home-Radio-Station'
@@ -548,7 +548,7 @@ namespace HomeRadio
                         {
                             byte[] tag = new byte[total - 10];
                             int got = ReadFull(fs, tag, tag.Length);
-                            try { ParseId3(h, tag, got, t, wantArt); } catch { }
+                            try { ParseId3(h, tag, got, t, wantArt); } catch { /* a damaged tag: keep what was read so far */ }
                         }
                         audioStart = total;
                     }
@@ -576,7 +576,7 @@ namespace HomeRadio
                     }
                 }
             }
-            catch { }
+            catch { /* unreadable file: the song keeps its file-name details */ }
             if (wantArt && t.Art == null) FolderArt(path, t);
             return t;
         }
@@ -599,7 +599,7 @@ namespace HomeRadio
                     }
                 }
             }
-            catch { }
+            catch { /* no folder picture that can be read */ }
         }
 
         /// <summary>A first guess from the file name ("03 - Artist - Title.mp3") and folders (Artist\Album\song).</summary>
@@ -615,7 +615,7 @@ namespace HomeRadio
                 album = d.Name;
                 if (d.Parent != null && d.Parent.Parent != null) artist = d.Parent.Name;
             }
-            catch { }
+            catch { /* odd path: no album or artist from the folders */ }
             if (k > 0) { e.Artist = n.Substring(0, k).Trim(); e.Title = n.Substring(k + 3).Trim(); }
             else { e.Title = n.Length > 0 ? n : System.IO.Path.GetFileName(e.Path); e.Artist = artist; }
             e.Album = album;
@@ -749,7 +749,7 @@ namespace HomeRadio
                         dirs.Push(sub);
                     }
                 }
-                catch { }
+                catch { /* folder that cannot be opened: skipped in the scan */ }
             }
         }
 
@@ -772,7 +772,7 @@ namespace HomeRadio
                     else if (p.StartsWith("\\") && !p.StartsWith("\\\\")) p = System.IO.Path.GetPathRoot(dir).TrimEnd('\\') + p;
                     o.Add(System.IO.Path.GetFullPath(p));
                 }
-                catch { }
+                catch { /* a playlist line that is not a usable path: skipped */ }
             }
             return o;
         }
@@ -787,7 +787,7 @@ namespace HomeRadio
                     if (Array.IndexOf(exts, ext) >= 0 && File.Exists(p) && seen.Add(p)) files.Add(p);
                 }
             }
-            catch { }
+            catch { /* playlist that cannot be read: no songs from it */ }
         }
 
         Entry MakeEntry(string path, bool requested)
@@ -940,15 +940,15 @@ namespace HomeRadio
             if (!onAir) return;
             onAir = false; skip = true;
             KillFfmpeg();
-            try { if (server != null) server.Stop(); } catch { }
+            try { if (server != null) server.Stop(); } catch { /* already stopped */ }
             server = null;
             lock (burstGate)
             {
-                foreach (Listener l in listeners) { l.Dead = true; try { l.Queue.CompleteAdding(); } catch { } }
+                foreach (Listener l in listeners) { l.Dead = true; try { l.Queue.CompleteAdding(); } catch { /* listener already closed */ } }
                 listeners.Clear();
                 burst.Clear(); burstSec = 0;
             }
-            if (playThread != null && !playThread.Join(4000)) { try { playThread.Abort(); } catch { } }
+            if (playThread != null && !playThread.Join(4000)) { try { playThread.Abort(); } catch { /* thread already ended */ } }
             playThread = null;
             lock (gate) { now = null; nowInfo = null; trackSent = 0; NowVersion++; }
         }
@@ -959,7 +959,7 @@ namespace HomeRadio
         {
             lock (procGate)
             {
-                if (ffmpeg != null) { try { if (!ffmpeg.HasExited) ffmpeg.Kill(); } catch { } }
+                if (ffmpeg != null) { try { if (!ffmpeg.HasExited) ffmpeg.Kill(); } catch { /* ffmpeg already ended */ } }
             }
         }
 
@@ -1020,12 +1020,12 @@ namespace HomeRadio
             }
             finally
             {
-                if (src != null) try { src.Dispose(); } catch { }
+                if (src != null) try { src.Dispose(); } catch { /* best effort clean-up */ }
                 if (p != null)
                 {
                     lock (procGate) ffmpeg = null;
-                    try { if (!p.HasExited) p.Kill(); } catch { }
-                    try { p.Dispose(); } catch { }
+                    try { if (!p.HasExited) p.Kill(); } catch { /* ffmpeg already ended */ }
+                    try { p.Dispose(); } catch { /* best effort clean-up */ }
                 }
             }
         }
@@ -1066,7 +1066,7 @@ namespace HomeRadio
             };
             p.Start();
             p.BeginErrorReadLine();
-            try { p.PriorityClass = ProcessPriorityClass.AboveNormal; } catch { }
+            try { p.PriorityClass = ProcessPriorityClass.AboveNormal; } catch { /* normal priority is fine too */ }
             return p;
         }
 
@@ -1092,7 +1092,7 @@ namespace HomeRadio
                 for (int i = listeners.Count - 1; i >= 0; i--)
                 {
                     Listener l = listeners[i];
-                    if (l.Dead || !l.Queue.TryAdd(f)) { l.Dead = true; try { l.Queue.CompleteAdding(); } catch { } listeners.RemoveAt(i); }
+                    if (l.Dead || !l.Queue.TryAdd(f)) { l.Dead = true; try { l.Queue.CompleteAdding(); } catch { /* listener already closed */ } listeners.RemoveAt(i); }
                 }
             }
         }
@@ -1238,8 +1238,8 @@ namespace HomeRadio
                         break;
                 }
             }
-            catch { }
-            finally { try { c.Close(); } catch { } }
+            catch { /* the listener went away mid-request */ }
+            finally { try { c.Close(); } catch { /* already closed */ } }
         }
 
         string StreamHeaders(bool icy)
@@ -1288,7 +1288,7 @@ namespace HomeRadio
                     s.Write(batch.GetBuffer(), 0, (int)batch.Length);
                 }
             }
-            catch { }
+            catch { /* the listener hung up: normal */ }
             finally
             {
                 l.Dead = true;
@@ -1429,7 +1429,7 @@ namespace HomeRadio
                         u.Send(q, q.Length, new IPEndPoint(IPAddress.Parse("224.0.0.251"), 5353));
                         sockets.Add(u);
                     }
-                    catch { }
+                    catch { /* a network card that cannot search: try the others */ }
                 }
             }
             DateTime end = DateTime.Now.AddMilliseconds(ms);
@@ -1444,11 +1444,11 @@ namespace HomeRadio
                         byte[] b = u.Receive(ref from);
                         Parse(b, from.Address.ToString(), hostIp, instHost, instPort, instTxt);
                     }
-                    catch { }
+                    catch { /* no answer or a bad one: keep listening */ }
                 }
                 Thread.Sleep(30);
             }
-            foreach (UdpClient u in sockets) try { u.Close(); } catch { }
+            foreach (UdpClient u in sockets) try { u.Close(); } catch { /* already closed */ }
             foreach (KeyValuePair<string, string> kv in instHost)
             {
                 string inst = kv.Key, ip;
@@ -1669,11 +1669,11 @@ namespace HomeRadio
                         if (m[0] == ConnNs && m[2].Contains("CLOSE")) break;
                     }
                 }
-                catch { }
+                catch { /* the TV closed the connection: casting stops */ }
                 if (Status == "Casting") Status = "Stopped";
             });
             rt.IsBackground = true; rt.Start();
-            heart = new Timer(o => { try { Send("sender-0", "receiver-0", HeartNs, "{\"type\":\"PING\"}"); } catch { } }, null, 5000, 5000);
+            heart = new Timer(o => { try { Send("sender-0", "receiver-0", HeartNs, "{\"type\":\"PING\"}"); } catch { /* a missed heartbeat: the next one tries again */ } }, null, 5000, 5000);
         }
 
         /// <summary>Stops the station on the device (it goes back to its usual screen) and closes the connection.</summary>
@@ -1684,7 +1684,7 @@ namespace HomeRadio
                 if (ssl != null && appSession != null)
                     Send("sender-0", "receiver-0", RecvNs, "{\"type\":\"STOP\",\"sessionId\":\"" + appSession + "\",\"requestId\":" + (requestId++) + "}");
             }
-            catch { }
+            catch { /* the TV is already gone */ }
             Status = "";
             Close();
         }
@@ -1693,8 +1693,8 @@ namespace HomeRadio
         {
             if (heart != null) { heart.Dispose(); heart = null; }
             System.Net.Security.SslStream s = ssl; ssl = null;
-            if (s != null) try { s.Close(); } catch { }
-            if (tcp != null) try { tcp.Close(); } catch { }
+            if (s != null) try { s.Close(); } catch { /* already closed */ }
+            if (tcp != null) try { tcp.Close(); } catch { /* already closed */ }
             tcp = null;
         }
     }
@@ -1736,7 +1736,7 @@ function ConvertTo-Image([byte[]]$Bytes, [int]$Width = 0) {
         if ($Width -gt 0) { $img.DecodePixelWidth = $Width }
         $img.EndInit(); $img.Freeze()
         return $img
-    } catch { return $null }
+    } catch { return $null }   # not a picture: the caller shows none
 }
 
 function Format-Clock([double]$Seconds) {
@@ -1862,7 +1862,7 @@ function Test-DarkLook {
         'Light' { return $false }
         default {
             try { return ([int](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop).AppsUseLightTheme -eq 0) }
-            catch { return $false }
+            catch { return $false }  # no Windows look setting saved: use the light look
         }
     }
 }
