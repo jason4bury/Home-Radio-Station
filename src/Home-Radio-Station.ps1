@@ -1907,12 +1907,12 @@ function Get-Mix([string]$A, [string]$B, [double]$Part) {
     return '#{0:X2}{1:X2}{2:X2}' -f (& $m $ca.R $cb.R), (& $m $ca.G $cb.G), (& $m $ca.B $cb.B)
 }
 $script:Palette = if ($script:Dark) {
-    @{ Page = '#111520'; Card = '#181D2A'; Line = '#2A3244'; Ink = '#E6EAF2'; Soft = '#9AA3B5'; AccentInk = '#FFFFFF'
+    @{ Page = '#111520'; Card = '#181D2A'; Line = '#2A3244'; ScrollThumb = '#2A3244'; Ink = '#E6EAF2'; Soft = '#9AA3B5'; AccentInk = '#FFFFFF'
        Field = '#0E121B'; Good = '#5CC79A'; Warn = '#E8A93E'; Bad = '#F07178'; Shade = '#0B0E15'
        Accent = $script:DarkAccent; Fill = $script:DarkFill
        Select = (Get-Mix $script:DarkFill '#181D2A' 0.7); Hover = (Get-Mix $script:DarkFill '#181D2A' 0.35); Band = (Get-Mix $script:DarkFill '#111520' 0.3) }
 } else {
-    @{ Page = '#F2F4F8'; Card = '#FFFFFF'; Line = '#D5DAE4'; Ink = '#161B26'; Soft = '#566073'; AccentInk = '#FFFFFF'
+    @{ Page = '#F2F4F8'; Card = '#FFFFFF'; Line = '#D5DAE4'; ScrollThumb = '#828B9B'; Ink = '#161B26'; Soft = '#566073'; AccentInk = '#FFFFFF'
        Field = '#FFFFFF'; Good = '#1F7A4D'; Warn = '#9A5B00'; Bad = '#B3261E'; Shade = '#E3E7EF'
        Accent = $script:AccentColour; Fill = $script:FillColour
        Select = (Get-Mix $script:AccentColour '#FFFFFF' 0.16); Hover = (Get-Mix $script:AccentColour '#FFFFFF' 0.07); Band = (Get-Mix $script:AccentColour '#FFFFFF' 0.08) }
@@ -2015,7 +2015,7 @@ $script:Styles = @'
     </Style>
     <Style x:Key="BuThumb" TargetType="Thumb">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
-        <Border x:Name="T" CornerRadius="4" Background="{Line}"/>
+        <Border x:Name="T" CornerRadius="4" Background="{ScrollThumb}"/>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Background" Value="{Soft}"/></Trigger>
           <Trigger Property="IsDragging" Value="True"><Setter TargetName="T" Property="Background" Value="{Accent}"/></Trigger>

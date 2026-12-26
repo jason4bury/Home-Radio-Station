@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [1.03] - 2026-12-26
 
+### Changed
+- Easier-to-see scrollbars in the light look: the scrollbar handle is now a darker shade, so it stands out from the window behind it. The dark look is unchanged.
+
 ### Fixed
 - The app now starts in PowerShell 7 as well as Windows PowerShell 5.1 (its shortcut still uses 5.1). Before, PowerShell 7 stopped it at once with a message about "System.Collections.Concurrent". In PowerShell 7, **Listen here** plays the station with WPF's own player, as Windows' newer media player can't be used from there.
 
