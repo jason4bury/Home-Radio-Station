@@ -19,7 +19,7 @@
     Author:    Jason Rhodes
     Copyright: (c) 2026 Jason Rhodes - MIT licence (see LICENSE)
     Version:   see $script:AppVersion below and CHANGELOG.md
-    Runs in Windows PowerShell 5.1 on an STA thread (WPF needs it).
+    Runs in Windows PowerShell 5.1 or PowerShell 7, on an STA thread (WPF needs it).
 #>
 
 #Requires -Version 5.1
@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Home Radio Station v<version>".
 $script:AppName     = 'Home Radio Station'
-$script:AppVersion  = '1.02'
+$script:AppVersion  = '1.03'
 $script:Description = 'PowerShell/WPF tool for broadcasting your own music as one live radio stream to the phones, computers and TVs on your home network'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Home-Radio-Station'
@@ -247,7 +247,10 @@ namespace HomeTools {
 #  for phones (/, /stream.mp3, /now, /art) and casting to a Chromecast.
 # ---------------------------------------------------------------------------
 if (-not ('HomeRadio.RadioEngine' -as [type])) {
-    Add-Type -ReferencedAssemblies System.Core -TypeDefinition @'
+    # Windows PowerShell 5.1 needs System.Core named for Linq. PowerShell 7 already has it, and naming an
+    # assembly there drops its other default ones (System.Collections.Concurrent and so on).
+    $refs = @{}; if ($PSVersionTable.PSEdition -ne 'Core') { $refs.ReferencedAssemblies = 'System.Core' }
+    Add-Type @refs -TypeDefinition @'
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -948,7 +951,7 @@ namespace HomeRadio
                 listeners.Clear();
                 burst.Clear(); burstSec = 0;
             }
-            if (playThread != null && !playThread.Join(4000)) { try { playThread.Abort(); } catch { /* thread already ended */ } }
+            if (playThread != null && !playThread.Join(4000)) { try { typeof(Thread).GetMethod("Abort", Type.EmptyTypes).Invoke(playThread, null); } catch { /* thread already ended; PowerShell 7 has no Thread.Abort, and the background thread stops by itself once onAir is false */ } }
             playThread = null;
             lock (gate) { now = null; nowInfo = null; trackSent = 0; NowVersion++; }
         }
@@ -2333,7 +2336,7 @@ If FFmpeg (a free program) is on this PC, Home Radio Station uses it to make eve
 THE FIREWALL (IF PHONES CAN'T TUNE IN)
 The station listens on port 8170 (Settings can change it). It doesn't need admin rights, but your firewall has to let the phones and the TV reach it. Home Radio Station never changes firewall settings itself.
 - ESET: the first time you go on air ESET may ask whether to allow Windows PowerShell to accept connections: choose Allow. If it didn't ask, open ESET, Setup, Network protection, Firewall, Configure (the gear), Rules, Add: name it Home Radio Station, Direction In, Action Allow, Protocol TCP, Local port 8170, and in Remote, the Local subnet (your home network). Make sure your home network is a trusted (home or office) network in ESET's Network protection.
-- Windows Firewall: when Windows asks whether to let Windows PowerShell on private networks, tick Private networks and press Allow.
+- Windows Firewall: when Windows asks whether to let Windows PowerShell on private networks, tick Private networks and press Allow. (Started from PowerShell 7, it asks about PowerShell 7 instead: allow that.)
 - Other security programs work the same way: allow incoming TCP on port 8170 from your local network.
 Then try the address on a phone again. The PC and the phone must be on the same network (not a guest Wi-Fi).
 
@@ -3188,24 +3191,38 @@ function Stop-OnAir([string]$Why = 'Off air.') {
     Set-Status $Why
 }
 
-# Listen here: Windows' own media player plays the stream from this PC.
-$null = [Windows.Media.Playback.MediaPlayer, Windows.Media.Playback, ContentType = WindowsRuntime]
-$null = [Windows.Media.Core.MediaSource, Windows.Media.Core, ContentType = WindowsRuntime]
+# Listen here: Windows' own media player plays the stream from this PC. Windows PowerShell 5.1 uses
+# Windows' media player (WinRT). PowerShell 7 can't load WinRT types, so there WPF's MediaPlayer plays it.
+$script:WinRtPlayer = $PSVersionTable.PSEdition -ne 'Core'
+if ($script:WinRtPlayer) {
+    $null = [Windows.Media.Playback.MediaPlayer, Windows.Media.Playback, ContentType = WindowsRuntime]
+    $null = [Windows.Media.Core.MediaSource, Windows.Media.Core, ContentType = WindowsRuntime]
+}
 $script:Player = $null
 function Start-Listening {
     if (-not $script:Engine.OnAir) { return }
+    $url = "http://127.0.0.1:$($script:Engine.Port)/stream.mp3?t=$([DateTime]::Now.Ticks)"
+    if (-not $script:WinRtPlayer) {
+        if (-not $script:Player) { $script:Player = New-Object System.Windows.Media.MediaPlayer }
+        $script:Player.Open([Uri]$url)
+        $script:Player.Play()
+        $script:Listening = $true
+        $script:UI.TxtListen.Text = 'Stop listening'
+        return
+    }
     if (-not $script:Player) {
         $script:Player = New-Object Windows.Media.Playback.MediaPlayer
         try { $script:Player.AudioCategory = [Windows.Media.Playback.MediaPlayerAudioCategory]::Media } catch { Write-Verbose 'no audio category' }
     }
-    $url = "http://127.0.0.1:$($script:Engine.Port)/stream.mp3?t=$([DateTime]::Now.Ticks)"
     $script:Player.Source = [Windows.Media.Core.MediaSource]::CreateFromUri([Uri]$url)
     $script:Player.Play()
     $script:Listening = $true
     $script:UI.TxtListen.Text = 'Stop listening'
 }
 function Stop-Listening {
-    if ($script:Player) { try { $script:Player.Pause(); $script:Player.Source = $null } catch { Write-Verbose 'stopped' } }
+    if ($script:Player) {
+        try { if ($script:WinRtPlayer) { $script:Player.Pause(); $script:Player.Source = $null } else { $script:Player.Stop(); $script:Player.Close() } } catch { Write-Verbose 'stopped' }
+    }
     $script:Listening = $false
     if ($script:UI) { $script:UI.TxtListen.Text = 'Listen here' }
 }
@@ -3290,7 +3307,7 @@ function Invoke-Tick {
     else { $ui.TxtCasting.Visibility = 'Collapsed'; $ui.TxtCast.Text = 'Cast to TV' }
     if ($script:CastWas -eq 'Casting' -and $cs -ne 'Casting') { Set-Status "$([HomeRadio.CastClient]::DeviceName) stopped playing the station." }
     $script:CastWas = $cs
-    if ($script:Listening -and $script:Player) {
+    if ($script:Listening -and $script:Player -and $script:WinRtPlayer) {
         try { if ($script:Player.PlaybackSession.PlaybackState -eq 'None' -and $null -eq $script:Player.Source) { Stop-Listening } } catch { Write-Verbose 'player state' }
     }
 }

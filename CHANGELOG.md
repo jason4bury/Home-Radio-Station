@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.03] - 2026-12-26
+
+### Fixed
+- The app now starts in PowerShell 7 as well as Windows PowerShell 5.1 (its shortcut still uses 5.1). Before, PowerShell 7 stopped it at once with a message about "System.Collections.Concurrent". In PowerShell 7, **Listen here** plays the station with WPF's own player, as Windows' newer media player can't be used from there.
+
 ## [1.02] - 2026-12-26
 
 ### Fixed
