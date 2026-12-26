@@ -1391,6 +1391,14 @@ namespace HomeRadio
         public static volatile string LastError = "";
         public static volatile string DeviceName = "";
         public static volatile bool Busy;
+        const int ReachMs = 15000;   // the house time limit for a quick look-up: connect + TLS handshake
+        static volatile string PendingLog;
+
+        /// <summary>The device couldn't be reached (refused, no answer, or the handshake failed or timed out).</summary>
+        class Unreachable : Exception { public Unreachable(string why) : base(why) { } }
+
+        /// <summary>The last cast failure as one log line (once), or null.</summary>
+        public static string TakeLog() { string s = PendingLog; PendingLog = null; return s; }
 
         public static List<CastDevice> Found;
         public static volatile bool Searching;
@@ -1597,7 +1605,18 @@ namespace HomeRadio
             Thread t = new Thread(() =>
             {
                 try { Cast(ip, port, url, title, artist, image); }
-                catch (Exception e) { LastError = e.Message; Close(); Status = ""; }
+                catch (Unreachable e)
+                {
+                    LastError = "Couldn't reach " + name + ". Check the TV or speaker is switched on and on the same network as this PC.";
+                    PendingLog = "Cast to " + name + " (" + ip + ":" + port + "): couldn't reach it, " + e.Message;
+                    Close(); Status = "";
+                }
+                catch (Exception e)
+                {
+                    LastError = e.Message;
+                    PendingLog = "Cast to " + name + " (" + ip + ":" + port + ") failed: " + e.Message;
+                    Close(); Status = "";
+                }
                 Busy = false;
             });
             t.IsBackground = true; t.Start();
@@ -1607,12 +1626,22 @@ namespace HomeRadio
         {
             Close();
             Status = "Connecting";
+            // Reaching the device (connect + TLS handshake) gets 15 s in all, so a TV that takes the
+            // connection but never answers can't leave the app stuck on "Connecting".
+            DateTime reachBy = DateTime.Now.AddMilliseconds(ReachMs);
             tcp = new TcpClient();
+            tcp.SendTimeout = ReachMs; tcp.ReceiveTimeout = ReachMs;
             IAsyncResult ar = tcp.BeginConnect(ip, port, null, null);
-            if (!ar.AsyncWaitHandle.WaitOne(5000)) { Close(); throw new InvalidOperationException("The device at " + ip + " didn't answer."); }
-            tcp.EndConnect(ar);
+            if (!ar.AsyncWaitHandle.WaitOne(ReachMs)) { Close(); throw new Unreachable("no answer to the connection in " + (ReachMs / 1000) + " s"); }
+            try { tcp.EndConnect(ar); }
+            catch (Exception e) { Close(); throw new Unreachable("connection failed: " + e.Message); }
             ssl = new System.Net.Security.SslStream(tcp.GetStream(), false, (s, c, ch, e) => true);
-            ssl.AuthenticateAsClient(ip);
+            ssl.ReadTimeout = ReachMs; ssl.WriteTimeout = ReachMs;
+            int left = (int)Math.Max(1, (reachBy - DateTime.Now).TotalMilliseconds);
+            IAsyncResult hr = ssl.BeginAuthenticateAsClient(ip, null, null);
+            if (!hr.AsyncWaitHandle.WaitOne(left)) { Close(); throw new Unreachable("no answer to the secure (TLS) handshake in " + (ReachMs / 1000) + " s"); }
+            try { ssl.EndAuthenticateAsClient(hr); }
+            catch (Exception e) { Close(); throw new Unreachable("secure (TLS) handshake failed: " + e.Message); }
             ssl.ReadTimeout = 10000;
             Send("sender-0", "receiver-0", ConnNs, "{\"type\":\"CONNECT\"}");
             Send("sender-0", "receiver-0", RecvNs, "{\"type\":\"LAUNCH\",\"appId\":\"" + MediaApp + "\",\"requestId\":" + (requestId++) + "}");
@@ -3254,6 +3283,8 @@ function Invoke-Tick {
     Update-NowPlaying
     # Casting
     $cs = [HomeRadio.CastClient]::Status
+    $castLog = [HomeRadio.CastClient]::TakeLog()
+    if ($castLog) { Write-AppLog $castLog }
     $ui = $script:UI
     if ($cs -eq 'Casting') { $ui.TxtCasting.Text = "Playing on $([HomeRadio.CastClient]::DeviceName)"; $ui.TxtCasting.Visibility = 'Visible'; $ui.TxtCast.Text = 'Casting' }
     else { $ui.TxtCasting.Visibility = 'Collapsed'; $ui.TxtCast.Text = 'Cast to TV' }

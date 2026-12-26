@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [1.02] - 2026-12-26
 
+### Fixed
+- **Cast to TV** could stay on "Connecting" for ever if the TV or speaker took the connection but never answered. Now it gives up after 15 seconds, says "Couldn't reach ..." (check it's switched on and on the same network) and writes a line in the log.
+
 ### Changed
 - Tidy-up behind the scenes: the places where the app quietly carries on after a harmless hiccup (for example a picture that isn't really a picture) are now explained in the code. Nothing changes in how the app works.
 
