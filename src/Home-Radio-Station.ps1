@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Home Radio Station v<version>".
 $script:AppName     = 'Home Radio Station'
-$script:AppVersion  = '1.03'
+$script:AppVersion  = '1.04'
 $script:Description = 'PowerShell/WPF tool for broadcasting your own music as one live radio stream to the phones, computers and TVs on your home network'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Home-Radio-Station'
@@ -2308,80 +2308,144 @@ function Show-About {
 #  Help
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
-WHAT IT DOES
+=== Getting started
+## What it does
 Home Radio Station turns your own music into a radio station for your house. Your PC plays the songs as one live stream on your home network, and every phone, tablet, computer and TV that tunes in hears the same song at the same moment, like a real station. Nothing goes on the internet and nothing is paid for.
+## Going on air
+- Pick a station on the left and press Go on air. The bar at the top shows the song on air, how far through it is, the ON AIR light and how many are listening.
+- Press Off air to stop. Closing the app takes the station off air too.
+- Skip ends the song on air and plays the next one in Up next.
 
-GOING ON AIR
-Pick a station on the left and press Go on air. The bar at the top shows the song on air, how far through it is, the ON AIR light and how many are listening. Press Off air to stop. Closing the app takes the station off air too.
-Skip ends the song on air and plays the next one in Up next.
-
-LISTENING ON A PHONE, TABLET OR COMPUTER
+=== Listening
+## On a phone, tablet or computer
 While you're on air, the top right shows the station's address, such as http://192.168.1.20:8170. Type it into the web browser on a phone or another computer (Copy puts it on the clipboard so you can send it to yourself). A page opens with a big Play button, the song on air with its picture, and what's next. It keeps itself up to date.
+## In a music app
 Music apps that play internet radio (VLC, foobar2000, Winamp and the like) can tune in too: give them the stream, the same address with /stream.mp3 on the end (Copy stream link puts it on the clipboard). They show the song's name as it changes.
+## On this PC
 Listen here plays the station on this PC.
+## On the TV
+Cast to TV finds the Chromecasts on your network: TVs with Chromecast built in (such as Sony and Philips Android or Google TVs), Chromecast sticks and Google or Nest speakers.
+- Pick one and press Play on it: the TV plays the station with its name and picture.
+- Stop casting puts it back to its usual screen.
+- If yours isn't listed, type its address (in the Google Home app: the device, Settings, Device information) and press Add.
+- Look again searches the network for Chromecasts again.
 
-ON THE TV
-Cast to TV finds the Chromecasts on your network: TVs with Chromecast built in (such as Sony and Philips Android or Google TVs), Chromecast sticks and Google or Nest speakers. Pick one and press Play on it: the TV plays the station with its name and picture. Stop casting puts it back to its usual screen. If yours isn't listed, type its address (in the Google Home app: the device, Settings, Device information) and press Add. Look again searches the network for Chromecasts again.
-
-STATIONS
+=== Stations
+## What a station is
 A station is a name and the music it plays: one or more folders (with all the folders inside them) and playlists (.m3u or .m3u8). Shuffle plays them in a mixed-up order, without repeating a song until every song has played; with Shuffle off they play in order, folder by folder.
-The first time, there are no stations: Choose a music folder... makes your first one from the folder you pick (the app never picks one for you). New station makes another (such as Christmas, Party or Dad's 60s): give it a name, then Add folder or Add playlist; Remove folder or playlist takes the picked one off the station (nothing is deleted). Edit changes the one picked; Remove takes it away (your music isn't touched). Click a station to change to it: the song on air finishes, then the new station's songs follow.
+## Making and changing stations
+- The first time, there are no stations: Choose a music folder... makes your first one from the folder you pick (the app never picks one for you).
+- New station makes another (such as Christmas, Party or Dad's 60s): give it a name, then Add folder or Add playlist; Remove folder or playlist takes the picked one off the station (nothing is deleted).
+- Edit changes the one picked; Remove takes it away (your music isn't touched).
+- Click a station to change to it: the song on air finishes, then the new station's songs follow.
+## Up next
+Up next shows the songs coming. Phones show Up next too.
+- Find a song (type part of a song, artist, album or file name; Clear empties the box) and press Add, or double-click it: it goes after any other songs added, ahead of the station's own choices, and is marked Added.
+- The up arrow moves a song up; the cross takes it out.
 
-UP NEXT
-Up next shows the songs coming. Find a song (type part of a song, artist, album or file name; Clear empties the box) and press Add, or double-click it: it goes after any other songs added, ahead of the station's own choices, and is marked Added. The up arrow moves a song up; the cross takes it out. Phones show Up next too.
-
-FFMPEG (OPTIONAL, BUT SMOOTHER)
-If FFmpeg (a free program) is on this PC, Home Radio Station uses it to make every song the same kind of MP3 (192k, 44.1 kHz stereo) as it goes, so the stream is smooth for every player and FLAC, M4A, OGG, OPUS, WAV and WMA files can be on the station too. Without it, MP3 files are sent as they are (their tags are left out); most players are fine with that. It finds FFmpeg on its own (on the PATH, or where winget, scoop or Chocolatey put it, or in a Programs folder); Settings can point at it. To get it: winget install Gyan.FFmpeg.
-
-THE FIREWALL (IF PHONES CAN'T TUNE IN)
+=== Firewall
+## If phones can't tune in
 The station listens on port 8170 (Settings can change it). It doesn't need admin rights, but your firewall has to let the phones and the TV reach it. Home Radio Station never changes firewall settings itself.
 - ESET: the first time you go on air ESET may ask whether to allow Windows PowerShell to accept connections: choose Allow. If it didn't ask, open ESET, Setup, Network protection, Firewall, Configure (the gear), Rules, Add: name it Home Radio Station, Direction In, Action Allow, Protocol TCP, Local port 8170, and in Remote, the Local subnet (your home network). Make sure your home network is a trusted (home or office) network in ESET's Network protection.
 - Windows Firewall: when Windows asks whether to let Windows PowerShell on private networks, tick Private networks and press Allow. (Started from PowerShell 7, it asks about PowerShell 7 instead: allow that.)
 - Other security programs work the same way: allow incoming TCP on port 8170 from your local network.
 Then try the address on a phone again. The PC and the phone must be on the same network (not a guest Wi-Fi).
-
-ONLY YOUR HOME NETWORK
+## Only your home network
 The page and the stream only answer phones, computers and TVs on your home network (addresses such as 192.168.x.x or 10.x.x.x); anything else is turned away. Nobody needs a password, so don't forward the port on your router.
 
-SETTINGS
-Settings has the port (8170 unless something else uses it), where FFmpeg is and whether to use it, going on air when the app starts (tick Go on air when the app starts to put the picked station on air as soon as the app opens), and the look: Light, Dark or the same as Windows (used from the next start). Settings stays open after Save; Close shuts it.
-
-KEYBOARD
-F1: this Help. Esc in the song box empties it. Enter in the song box adds the first song found.
-
-WHERE YOUR SETTINGS ARE KEPT
+=== More
+## FFmpeg (optional, but smoother)
+If FFmpeg (a free program) is on this PC, Home Radio Station uses it to make every song the same kind of MP3 (192k, 44.1 kHz stereo) as it goes, so the stream is smooth for every player and FLAC, M4A, OGG, OPUS, WAV and WMA files can be on the station too.
+- Without it, MP3 files are sent as they are (their tags are left out); most players are fine with that.
+- It finds FFmpeg on its own (on the PATH, or where winget, scoop or Chocolatey put it, or in a Programs folder); Settings can point at it.
+- To get it: winget install Gyan.FFmpeg.
+## Settings
+- The port (8170 unless something else uses it).
+- Where FFmpeg is and whether to use it.
+- Going on air when the app starts (tick Go on air when the app starts to put the picked station on air as soon as the app opens).
+- The look: Light, Dark or the same as Windows (used from the next start).
+- Settings stays open after Save; Close shuts it.
+## Keyboard
+- F1: this Help.
+- Esc in the song box empties it. Enter in the song box adds the first song found.
+## Where your settings are kept
 Your settings and stations are kept on this PC in %APPDATA%\Home Radio Station (settings.json and stations.json). About shows the full path. Your music is only read, never changed or moved.
 '@
 
 function Show-Help {
+    <# Help, one page per topic (buttons along the top). -Topic opens a page, such as More. #>
+    param([string]$Topic = 'Getting started', $Owner = $script:Window)
     $x = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="780" Height="720" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13.5" Background="{Card}" Foreground="{Ink}">
+        Width="1100" Height="880" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14.5" Background="{Card}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
   </Window.Resources>
-  <DockPanel Margin="22,18,22,16">
+  <DockPanel Margin="24,18,24,16">
+    <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
     <Button x:Name="HelpClose" DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right" MinWidth="80" Margin="0,14,0,0" IsCancel="True" IsDefault="True"/>
-    <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,10,0"/></ScrollViewer>
+    <Border BorderBrush="{Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+      <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,14,0" MaxWidth="880" HorizontalAlignment="Left"/></ScrollViewer>
+    </Border>
   </DockPanel>
 </Window>
 '@
-    $w = New-XamlWindow $x $script:Window
+    $w = New-XamlWindow $x $Owner
     $w.Title = "$script:AppName Help"
-    $hostPanel = $w.FindName('HelpHost')
-    $tb = $null
+    $pages = [ordered]@{}
+    $name = ''
     foreach ($line in ($script:HelpText -split "`r?`n")) {
-        $isHead = $line -cmatch '^[A-Z][A-Z0-9 ,:?()'']+$'
-        if ($isHead -or -not $tb) {
-            $tb = New-Object Windows.Controls.TextBlock
-            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 21; $tb.Margin = '0,0,0,6'
-            [void]$hostPanel.Children.Add($tb)
-        } elseif ($tb.Inlines.Count) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-        $run = New-Object Windows.Documents.Run $line
-        if ($isHead) { $run.FontWeight = 'SemiBold'; $run.Foreground = Get-Brush 'Accent' }
-        $tb.Inlines.Add($run)
+        if ($line -match '^=== (.+)$') { $name = $Matches[1]; $pages[$name] = New-Object System.Collections.Generic.List[string]; continue }
+        if ($name) { $pages[$name].Add($line) }
     }
+    $state = @{ Window = $w; Pages = $pages; Host = $w.FindName('HelpHost'); Scroll = $w.FindName('HelpScroll'); Tabs = $w.FindName('HelpTabs'); Buttons = @{} }
+    $state.Show = {
+        param($st, [string]$Page)
+        $hostPanel = $st.Host
+        $hostPanel.Children.Clear()
+        foreach ($k in $st.Buttons.Keys) {
+            $b = $st.Buttons[$k]
+            if ($k -eq $Page) { $b.Style = $st.Window.FindResource('Accent') } else { $b.ClearValue([Windows.FrameworkElement]::StyleProperty) }
+        }
+        $title = New-Object Windows.Controls.TextBlock
+        $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+        [void]$hostPanel.Children.Add($title)
+        foreach ($line in $st.Pages[$Page]) {
+            if (-not $line.Trim()) { continue }
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+            if ($line -match '^## (.+)$') {
+                $tb.Text = $Matches[1]; $tb.FontWeight = 'SemiBold'; $tb.FontSize = 16; $tb.Foreground = Get-Brush 'Accent'; $tb.Margin = '0,16,0,6'
+                [void]$hostPanel.Children.Add($tb); continue
+            }
+            $mark = ''
+            if ($line -match '^(\d+)\. (.+)$') { $mark = "$($Matches[1])."; $line = $Matches[2] }
+            elseif ($line -match '^- (.+)$') { $mark = [string][char]0x2022; $line = $Matches[1] }
+            if ($mark) {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = $mark; $m.Width = 26; $m.Foreground = Get-Brush 'Accent'; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
+                $tb.Text = $line
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$hostPanel.Children.Add($row); continue
+            }
+            $tb.Text = $line; $tb.Margin = '0,0,0,6'
+            [void]$hostPanel.Children.Add($tb)
+        }
+        $st.Scroll.ScrollToTop()
+    }
+    foreach ($p in $pages.Keys) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Tag = @{ St = $state; Page = $p }
+        $b.Add_Click({ & $this.Tag.St.Show $this.Tag.St $this.Tag.Page })
+        $state.Buttons[$p] = $b
+        [void]$state.Tabs.Children.Add($b)
+    }
+    if (-not $pages.Contains($Topic)) { $Topic = @($pages.Keys)[0] }
+    & $state.Show $state $Topic
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
 }
